@@ -30,9 +30,9 @@ enum class Media(val label: String, val kind: MediaKind) {
 /**
  * Everything the user can change before pressing Print.
  *
- * Deliberately small: this printer has very few knobs that actually do
- * anything. Its PPD exposes no density control at all, so there is no
- * point offering one — a real CUPS job always sends zero.
+ * Deliberately small: the printer has very few knobs that actually do
+ * anything. Density is left at each engine profile's PPD default; the
+ * settings here cover what the printer meaningfully supports.
  */
 data class PrintSettings(
     val paperSize: String = "A4",
