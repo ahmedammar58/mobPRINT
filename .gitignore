@@ -1,0 +1,17 @@
+.gradle/
+.kotlin/
+build/
+**/build/
+local.properties
+.idea/
+*.iml
+refs/
+Driver/
+dist/
+*.apk
+*.log
+keystore.properties
+*.jks
+*.keystore
+.DS_Store
+Thumbs.db
