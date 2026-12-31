@@ -10,6 +10,7 @@ Driver/
 dist/
 *.apk
 *.log
+pdf-debug/
 keystore.properties
 *.jks
 *.keystore

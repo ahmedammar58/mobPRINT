@@ -1,51 +1,121 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">mobPRINT</string>
-    <string name="subtitle">طباعة مباشرة عبر USB لطابعات Canon LBP3100 / 3108 / 3150</string>
-    <string name="printer_none">لم يتم العثور على طابعة. وصّل الطابعة بكابل OTG وشغّلها.</string>
-    <string name="printer_found">الطابعة: %1$s (%2$s)</string>
+    <string name="print_subtitle">طباعة مباشرة عبر USB لطابعات Canon CAPT</string>
+
+    <!-- Tabs and titles -->
+    <string name="tab_print">طباعة</string>
+    <string name="tab_settings">الإعدادات</string>
+    <string name="title_print">طباعة</string>
+    <string name="title_settings">الإعدادات</string>
+
+    <!-- Printer card -->
+    <string name="printer_none_title">لا توجد طابعة متصلة</string>
+    <string name="printer_none_body">وصّل الطابعة بكابل OTG وشغّلها.</string>
+    <string name="printer_ready">جاهزة</string>
+    <string name="printer_offline">غير متصلة</string>
     <string name="printer_unknown">طابعة USB</string>
-    <string name="file_none">لم يتم اختيار ملف.</string>
-    <string name="file_selected">الملف: %1$s (%2$d صفحة)</string>
-    <string name="choose_file">اختر ملفاً</string>
-    <string name="print">طباعة</string>
-    <string name="printing">جارٍ الطباعة…</string>
-    <string name="test_page">صفحة اختبار</string>
-    <string name="copy_log">نسخ السجل</string>
-    <string name="log_copied">تم نسخ السجل</string>
-    <string name="language">English</string>
-    <string name="section_settings">إعدادات الطباعة</string>
+    <string name="printer_usb_id">USB %1$s</string>
+    <string name="action_test_page">صفحة الاختبار</string>
+
+    <!-- Document card -->
+    <string name="section_document">المستند</string>
+    <string name="action_choose_file">اختر ملفاً</string>
+    <string name="document_formats">PDF، DOCX، TXT، SVG، JPG، PNG</string>
+    <string name="document_preparing">جارٍ التجهيز…</string>
+    <string name="document_error">تعذّر تجهيز هذا الملف</string>
+    <string name="document_error_hint">اضغط لاختيار ملف آخر</string>
+    <string name="kind_pdf">مستند PDF</string>
+    <string name="kind_docx">مستند Word</string>
+    <string name="kind_txt">ملف نصي</string>
+    <string name="kind_svg">صورة SVG</string>
+    <string name="kind_image">صورة</string>
+    <string name="kind_unsupported">ملف غير مدعوم</string>
+    <plurals name="pages_count">
+        <item quantity="one">صفحة واحدة</item>
+        <item quantity="other">%d صفحات</item>
+    </plurals>
+
+    <!-- Print options -->
+    <string name="section_paper">الورق</string>
+    <string name="section_output">الإخراج</string>
+    <string name="section_advanced">متقدم</string>
     <string name="paper_size">حجم الورق</string>
-    <string name="scaling">الحجم</string>
     <string name="paper_type">نوع الورق</string>
-    <string name="copies">عدد النسخ</string>
-    <string name="pages">الصفحات (مثال: 1-3,5)</string>
-    <string name="pages_hint">كل الصفحات</string>
-    <string name="toner_save">توفير الحبر (أفتح، يستهلك حبراً أقل)</string>
-    <string name="protocol_mode">وضع محرك الطابعة</string>
-    <string name="mode_auto">تلقائي</string>
-    <string name="mode_lbp3010">عائلة LBP3010</string>
-    <string name="mode_lbp2900">LBP2900 القديم</string>
-    <string name="ready_log">جاهز. وصّل الطابعة بكابل OTG واختر ملف PDF أو صورة.</string>
-    <string name="usb_permission_request">جارٍ طلب إذن USB…</string>
-    <string name="usb_permission_granted">تم منح إذن USB</string>
-    <string name="usb_permission_denied">تم رفض إذن USB</string>
-    <string name="printed">تمت الطباعة</string>
-    <string name="print_failed">فشلت الطباعة. انسخ السجل لمعرفة السبب.</string>
-    <string name="no_printer">لا توجد طابعة متصلة</string>
-    <string name="printer_disappeared">اختفت الطابعة</string>
-    <string name="invalid_pages">الصفحات: %1$s</string>
+    <string name="scale">المقياس</string>
     <string name="scale_fit">ملء الصفحة</string>
     <string name="scale_actual">الحجم الفعلي</string>
+    <string name="scale_fit_long">ملء الصفحة</string>
+    <string name="scale_actual_long">الحجم الفعلي</string>
+    <string name="scale_fit_desc">تكبير الصفحة لتناسب مساحة الطباعة</string>
+    <string name="scale_actual_desc">الطباعة بالحجم الكامل وقص ما يتجاوز الهوامش</string>
     <string name="media_plain">ورق عادي</string>
     <string name="media_thick">ورق سميك</string>
     <string name="media_thick_h">ورق سميك H</string>
     <string name="media_envelope">ظرف</string>
-    <string name="preparing_image">جارٍ تجهيز الصورة…</string>
-    <string name="preparing_test_page">جارٍ تجهيز صفحة الاختبار…</string>
+    <string name="copies">عدد النسخ</string>
+    <string name="decrease_copies">تقليل عدد النسخ</string>
+    <string name="increase_copies">زيادة عدد النسخ</string>
+    <string name="pages">الصفحات</string>
+    <string name="pages_placeholder">الكل</string>
+    <string name="pages_footer">استخدم نطاقاً مثل ١-٣، ٥.</string>
+    <string name="toner_save">توفير الحبر</string>
+    <string name="toner_save_desc">طباعة أفتح مع استهلاك حبر أقل</string>
+    <string name="engine_mode">وضع المحرك</string>
+    <string name="mode_auto">تلقائي</string>
+    <string name="mode_lbp3010">عائلة LBP3010</string>
+    <string name="mode_lbp2900">LBP2900 القديم</string>
+    <string name="engine_auto_desc">اكتشاف الطابعة تلقائياً</string>
+    <string name="engine_lbp3010_desc">LBP3010, 3018, 3050, 3100, 3108, 3150</string>
+    <string name="engine_lbp2900_desc">LBP2900, LBP3000</string>
+    <string name="option_sheet_cancel">إلغاء</string>
+
+    <!-- Print progress -->
+    <string name="status_preparing_print">جارٍ التحضير للطباعة…</string>
+    <string name="status_preparing_test">جارٍ تجهيز صفحة الاختبار…</string>
+    <string name="status_printing_page">جارٍ طباعة الصفحة %1$d من %2$d</string>
+    <string name="status_printing_test">جارٍ طباعة صفحة الاختبار</string>
+    <string name="status_stopping">جارٍ الإيقاف بأمان…</string>
+    <string name="status_stop_hint">قد تكتمل الورقة التي بدأت طباعتها.</string>
+    <string name="status_keep_connected">أبقِ الطابعة متصلة.</string>
+    <string name="action_print">طباعة</string>
+    <string name="action_stop_printing">إيقاف الطباعة</string>
+    <string name="action_stopping">جارٍ الإيقاف…</string>
+
+    <!-- Messages -->
+    <string name="no_printer">لا توجد طابعة متصلة</string>
+    <string name="usb_permission_denied">تم رفض إذن USB</string>
+    <string name="finish_current_job">أنهِ المهمة الحالية أولاً</string>
+    <string name="legacy_doc_unsupported">ملفات .doc القديمة غير مدعومة. احفظ الملف بصيغة .docx ثم حاول مجدداً.</string>
+    <string name="unsupported_file">اختر ملف PDF أو DOCX أو TXT أو SVG أو JPG أو PNG.</string>
+    <string name="file_too_large">الملف كبير جداً بحيث لا يمكن تجهيزه.</string>
+    <string name="document_open_failed">تعذّر تجهيز هذا الملف.</string>
+    <string name="choose_file_first">اختر ملفاً أولاً.</string>
+    <string name="document_still_preparing">ما زال تجهيز المستند جارياً…</string>
+    <string name="document_not_ready">هذا المستند غير جاهز للطباعة بعد.</string>
+    <string name="invalid_pages">الصفحات: %1$s</string>
+    <string name="printed">تمت الطباعة</string>
+    <string name="print_stopped">تم إيقاف الطباعة</string>
+    <string name="print_failed">فشلت الطباعة. انسخ السجل من الإعدادات لمعرفة التفاصيل.</string>
+    <string name="log_copied">تم نسخ السجل</string>
+
+    <!-- Settings -->
+    <string name="section_general">عام</string>
+    <string name="section_diagnostics">التشخيص</string>
+    <string name="section_about">حول التطبيق</string>
+    <string name="language">اللغة</string>
+    <string name="language_english">English</string>
+    <string name="language_arabic">العربية</string>
+    <string name="copy_log">نسخ السجل</string>
+    <string name="copy_log_desc">شارك سجل التشخيص عند الإبلاغ عن مشكلة.</string>
+    <string name="version">الإصدار</string>
+    <string name="source_code">الشيفرة المصدرية</string>
+    <string name="source_code_desc">github.com/ahmedammar58/mobPRINT</string>
+    <string name="settings_footer">mobPRINT %1$s · طباعة مباشرة لطابعات Canon CAPT</string>
+    <string name="settings_privacy">يبقى سجل التشخيص على هذا الجهاز. لا يطلب mobPRINT إذن الإنترنت.</string>
+
+    <!-- Test page and log copy -->
     <string name="test_page_heading">mobPRINT — صفحة اختبار</string>
     <string name="test_page_subtitle">إذا قرأت هذا فهاتفك يتحدث مع الطابعة مباشرة. بلا كمبيوتر وبلا خادم طباعة.</string>
     <string name="test_page_meta">الطابعة: %1$s</string>
-    <string name="log_title">سجل mobPRINT</string>
-    <string name="choose_file_title">اختر ملف PDF أو صورة</string>
 </resources>

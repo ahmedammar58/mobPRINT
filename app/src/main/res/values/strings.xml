@@ -1,51 +1,121 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">mobPRINT</string>
-    <string name="subtitle">Direct USB printing for Canon LBP3100 / 3108 / 3150</string>
-    <string name="printer_none">No printer detected. Connect the printer with an OTG cable and power it on.</string>
-    <string name="printer_found">Printer: %1$s (%2$s)</string>
-    <string name="printer_unknown">USB printer</string>
-    <string name="file_none">No file selected.</string>
-    <string name="file_selected">File: %1$s (%2$d page(s))</string>
-    <string name="choose_file">Choose file</string>
-    <string name="print">Print</string>
-    <string name="printing">Printing…</string>
-    <string name="test_page">Test page</string>
-    <string name="copy_log">Copy log</string>
-    <string name="log_copied">Log copied</string>
-    <string name="language">العربية</string>
-    <string name="section_settings">Print settings</string>
-    <string name="paper_size">Paper size</string>
-    <string name="scaling">Scaling</string>
-    <string name="paper_type">Paper type</string>
-    <string name="copies">Copies</string>
-    <string name="pages">Pages (e.g. 1-3,5)</string>
-    <string name="pages_hint">all pages</string>
-    <string name="toner_save">Toner save (lighter, uses less toner)</string>
-    <string name="protocol_mode">Printer engine mode</string>
-    <string name="mode_auto">Auto</string>
-    <string name="mode_lbp3010">LBP3010 family</string>
-    <string name="mode_lbp2900">LBP2900 legacy</string>
-    <string name="ready_log">Ready. Connect the printer with an OTG cable and choose a PDF or image.</string>
-    <string name="usb_permission_request">Requesting USB permission…</string>
-    <string name="usb_permission_granted">USB permission granted</string>
-    <string name="usb_permission_denied">USB permission denied</string>
-    <string name="printed">Printed</string>
-    <string name="print_failed">Print failed. Copy the log to see why.</string>
-    <string name="no_printer">No printer attached</string>
-    <string name="printer_disappeared">Printer disappeared</string>
-    <string name="invalid_pages">Pages: %1$s</string>
-    <string name="scale_fit">Fit to page</string>
-    <string name="scale_actual">Actual size</string>
-    <string name="media_plain">Plain paper</string>
-    <string name="media_thick">Thick paper</string>
-    <string name="media_thick_h">Thick paper H</string>
+    <string name="print_subtitle">Direct USB printing for Canon CAPT printers</string>
+
+    <!-- Tabs and titles -->
+    <string name="tab_print">Print</string>
+    <string name="tab_settings">Settings</string>
+    <string name="title_print">Print</string>
+    <string name="title_settings">Settings</string>
+
+    <!-- Printer card -->
+    <string name="printer_none_title">No Printer Connected</string>
+    <string name="printer_none_body">Connect the printer with an OTG cable and power it on.</string>
+    <string name="printer_ready">Ready</string>
+    <string name="printer_offline">Offline</string>
+    <string name="printer_unknown">USB Printer</string>
+    <string name="printer_usb_id">USB %1$s</string>
+    <string name="action_test_page">Test Page</string>
+
+    <!-- Document card -->
+    <string name="section_document">Document</string>
+    <string name="action_choose_file">Choose a File</string>
+    <string name="document_formats">PDF, DOCX, TXT, SVG, JPG, PNG</string>
+    <string name="document_preparing">Preparing…</string>
+    <string name="document_error">Couldn’t prepare this file</string>
+    <string name="document_error_hint">Tap to choose another</string>
+    <string name="kind_pdf">PDF Document</string>
+    <string name="kind_docx">Word Document</string>
+    <string name="kind_txt">Text Document</string>
+    <string name="kind_svg">SVG Image</string>
+    <string name="kind_image">Image</string>
+    <string name="kind_unsupported">Unsupported File</string>
+    <plurals name="pages_count">
+        <item quantity="one">%d page</item>
+        <item quantity="other">%d pages</item>
+    </plurals>
+
+    <!-- Print options -->
+    <string name="section_paper">Paper</string>
+    <string name="section_output">Output</string>
+    <string name="section_advanced">Advanced</string>
+    <string name="paper_size">Paper Size</string>
+    <string name="paper_type">Paper Type</string>
+    <string name="scale">Scale</string>
+    <string name="scale_fit">Fit</string>
+    <string name="scale_actual">Actual</string>
+    <string name="scale_fit_long">Fit to Page</string>
+    <string name="scale_actual_long">Actual Size</string>
+    <string name="scale_fit_desc">Scale the page to fit the printable area</string>
+    <string name="scale_actual_desc">Print at full size and crop anything past the margins</string>
+    <string name="media_plain">Plain Paper</string>
+    <string name="media_thick">Thick Paper</string>
+    <string name="media_thick_h">Thick Paper H</string>
     <string name="media_envelope">Envelope</string>
-    <string name="preparing_image">Preparing image…</string>
-    <string name="preparing_test_page">Preparing test page…</string>
+    <string name="copies">Copies</string>
+    <string name="decrease_copies">Decrease copies</string>
+    <string name="increase_copies">Increase copies</string>
+    <string name="pages">Pages</string>
+    <string name="pages_placeholder">All</string>
+    <string name="pages_footer">Use a range like 1-3, 5.</string>
+    <string name="toner_save">Toner Save</string>
+    <string name="toner_save_desc">Lighter print, uses less toner</string>
+    <string name="engine_mode">Engine Mode</string>
+    <string name="mode_auto">Auto</string>
+    <string name="mode_lbp3010">LBP3010 Family</string>
+    <string name="mode_lbp2900">LBP2900 Legacy</string>
+    <string name="engine_auto_desc">Detect the printer automatically</string>
+    <string name="engine_lbp3010_desc">LBP3010, 3018, 3050, 3100, 3108, 3150</string>
+    <string name="engine_lbp2900_desc">LBP2900, LBP3000</string>
+    <string name="option_sheet_cancel">Cancel</string>
+
+    <!-- Print progress -->
+    <string name="status_preparing_print">Preparing to print…</string>
+    <string name="status_preparing_test">Preparing test page…</string>
+    <string name="status_printing_page">Printing page %1$d of %2$d</string>
+    <string name="status_printing_test">Printing Test Page</string>
+    <string name="status_stopping">Stopping safely…</string>
+    <string name="status_stop_hint">The sheet already being printed may finish.</string>
+    <string name="status_keep_connected">Keep the printer connected.</string>
+    <string name="action_print">Print</string>
+    <string name="action_stop_printing">Stop Printing</string>
+    <string name="action_stopping">Stopping…</string>
+
+    <!-- Messages -->
+    <string name="no_printer">No printer connected</string>
+    <string name="usb_permission_denied">USB access was denied</string>
+    <string name="finish_current_job">Finish the current job first</string>
+    <string name="legacy_doc_unsupported">Older .doc files aren’t supported. Save as .docx and try again.</string>
+    <string name="unsupported_file">Choose a PDF, DOCX, TXT, SVG, JPG, or PNG file.</string>
+    <string name="file_too_large">That file is too large to prepare.</string>
+    <string name="document_open_failed">Couldn’t prepare that file.</string>
+    <string name="choose_file_first">Choose a file first.</string>
+    <string name="document_still_preparing">Still preparing the document…</string>
+    <string name="document_not_ready">This document isn’t ready to print yet.</string>
+    <string name="invalid_pages">Pages: %1$s</string>
+    <string name="printed">Printed</string>
+    <string name="print_stopped">Printing stopped</string>
+    <string name="print_failed">Print failed. Copy the log from Settings for details.</string>
+    <string name="log_copied">Log copied</string>
+
+    <!-- Settings -->
+    <string name="section_general">General</string>
+    <string name="section_diagnostics">Diagnostics</string>
+    <string name="section_about">About</string>
+    <string name="language">Language</string>
+    <string name="language_english">English</string>
+    <string name="language_arabic">العربية</string>
+    <string name="copy_log">Copy Log</string>
+    <string name="copy_log_desc">Share the diagnostic log when reporting an issue.</string>
+    <string name="version">Version</string>
+    <string name="source_code">Source Code</string>
+    <string name="source_code_desc">github.com/ahmedammar58/mobPRINT</string>
+    <string name="settings_footer">mobPRINT %1$s · Direct USB printing for Canon CAPT printers</string>
+    <string name="settings_privacy">Diagnostic logs stay on this device. mobPRINT has no network permission.</string>
+
+    <!-- Test page and log copy -->
     <string name="test_page_heading">mobPRINT — Test Page</string>
     <string name="test_page_subtitle">If you can read this, your phone is talking directly to the printer. No PC, no print server.</string>
     <string name="test_page_meta">Printer: %1$s</string>
-    <string name="log_title">mobPRINT log</string>
-    <string name="choose_file_title">Choose a PDF or image</string>
 </resources>

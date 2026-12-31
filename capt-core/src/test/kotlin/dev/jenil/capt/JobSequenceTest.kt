@@ -16,6 +16,9 @@ private class FakePrinter(
     private val model: String = "LBP2900",
     /** Report the printer as needing warm-up on the first page. */
     private var uninitialised: Boolean = true,
+    /** Simulate a 2 MB page buffer that fills up during a page. */
+    private val simulateStreaming: Boolean = false,
+    private val streamingAfterBytes: Int = 100_000,
 ) : CaptTransport {
 
     val commandLog = mutableListOf<Pair<Int, ByteArray>>()
@@ -26,6 +29,9 @@ private class FakePrinter(
     private var pageOut = 0
     private var pageCompleted = 0
     private var printDataBytes = 0
+    private var pageDataBytes = 0
+    private var bufferLevel = 15
+    private var streamStarted = false
 
     private val pending = ArrayDeque<Byte>()
 
@@ -57,13 +63,26 @@ private class FakePrinter(
 
         when (cmd) {
             // Send-only commands: no reply frame.
-            CaptCommand.PRINT_DATA -> { printDataBytes += payload.size; return }
+            CaptCommand.PRINT_DATA -> {
+                printDataBytes += payload.size
+                pageDataBytes += payload.size
+                if (simulateStreaming && !streamStarted && pageDataBytes > streamingAfterBytes) {
+                    bufferLevel = 0
+                }
+                return
+            }
             CaptCommand.PRINT_DATA_END -> {
-                pageDecoding += 1
                 pageReceived = pageDecoding
                 return
             }
-            CaptCommand.SET_PARMS -> return
+            CaptCommand.SET_PARMS -> {
+                // Start/pageDecoding advances when the page is accepted
+                // (SET_PARMS / D0A9), not when its data has finished.
+                pageDecoding += 1
+                pageDataBytes = 0
+                streamStarted = false
+                return
+            }
 
             CaptCommand.CHKSTATUS -> { replyShortStatus(); return }
             CaptCommand.CHKXSTATUS -> { replyLongStatus(); return }
@@ -74,6 +93,12 @@ private class FakePrinter(
                 return
             }
             CaptCommand.FIRE -> {
+                if (bufferLevel == 0) {
+                    // This is the streaming case: StartPrint frees/consumes
+                    // the buffer while the remaining page data is uploaded.
+                    bufferLevel = 15
+                    streamStarted = true
+                }
                 pageOut = pageDecoding
                 pageCompleted = pageDecoding
                 reply(cmd, ByteArray(2))
@@ -100,6 +125,7 @@ private class FakePrinter(
         var s = status0
         if (uninitialised) s = s or UNINIT1
         putLe16(p, 0, s)
+        p[4] = (bufferLevel and 0x0F).toByte()
         putLe16(p, 8, 0)                 // status[1]
         putLe16(p, 10, 0)                // status[2]
         putLe16(p, 12, 0)                // status[3]
@@ -349,6 +375,100 @@ fun main() {
         "LBP3100 both pages transmitted",
         printerSplit.totalPrintDataBytes() == bands3010.sumOf { it.size } * 2,
         "sent ${printerSplit.totalPrintDataBytes()}, expected ${bands3010.sumOf { it.size } * 2}",
+    )
+
+    // A page larger than the printer's buffer must switch to streaming:
+    // StartPrint is sent while data is still arriving, and only once.
+    val streamPrinter = FakePrinter(
+        model = "LBP3100",
+        uninitialised = false,
+        simulateStreaming = true,
+        streamingAfterBytes = 100_000,
+    )
+    val streamSession = CaptSession(streamPrinter, CaptLogger.NONE)
+    val streamJob = Lbp2900Job(
+        session = streamSession,
+        geometry = geometry3010,
+        options = PageOptions(),
+        logger = CaptLogger.NONE,
+        sleeper = Sleeper.NONE,
+        clock = fixedClock,
+        profile = ModelProfile.LBP3010,
+    )
+    val bigBands = listOf(ByteArray(200_000) { 0x55 })
+    streamJob.print(object : Lbp2900Job.PageSource {
+        override val pageCount = 1
+        override fun bandsForPage(index: Int) = bigBands
+    })
+    val cmdsStream = streamPrinter.commandLog.map { it.first }
+    val fireAt = cmdsStream.indexOf(CaptCommand.FIRE)
+    val dataEndAt = cmdsStream.indexOf(CaptCommand.PRINT_DATA_END)
+    check(
+        "streaming sends StartPrint before page data end",
+        fireAt >= 0 && dataEndAt > fireAt,
+        "FIRE=$fireAt PRINT_DATA_END=$dataEndAt",
+    )
+    check(
+        "streaming sends StartPrint exactly once",
+        cmdsStream.count { it == CaptCommand.FIRE } == 1,
+        "FIRE count=${cmdsStream.count { it == CaptCommand.FIRE }}",
+    )
+    check(
+        "streaming transmits all page data",
+        streamPrinter.totalPrintDataBytes() == bigBands.sumOf { it.size },
+        "sent ${streamPrinter.totalPrintDataBytes()}, expected ${bigBands.sumOf { it.size }}",
+    )
+    check(
+        "streaming job completes",
+        cmdsStream.lastOrNull() == CaptCommand.JOB_END,
+        "last command was ${cmdsStream.lastOrNull()?.let { CaptCommand.name(it) }}",
+    )
+
+    // ---- user cancellation between sheets ---------------------------------
+    // The UI polls a cancellation flag. Once the first sheet is out, the
+    // second page must never be compressed or sent, and the CAPT job must
+    // still be closed with a best-effort cancel sequence.
+    var cancelNow = false
+    val cancelPrinter = FakePrinter()
+    val cancelSession = CaptSession(cancelPrinter, CaptLogger.NONE)
+    val cancelJob = Lbp2900Job(
+        session = cancelSession,
+        geometry = PageGeometry.A4,
+        options = PageOptions(),
+        logger = CaptLogger.NONE,
+        sleeper = Sleeper.NONE,
+        clock = fixedClock,
+        listener = object : Lbp2900Job.Listener {
+            override fun onPageFinished(pageIndex: Int, pageCount: Int) {
+                if (pageIndex == 0) cancelNow = true
+            }
+        },
+    )
+    var cancelThrown = false
+    try {
+        cancelJob.print(
+            object : Lbp2900Job.PageSource {
+                override val pageCount = 2
+                override fun bandsForPage(index: Int) = bands
+            },
+            isCancelled = { cancelNow },
+        )
+    } catch (_: PrintCancelledException) {
+        cancelThrown = true
+    }
+    val cancelCommands = cancelPrinter.commandLog.map { it.first }
+    check("cancellation throws PrintCancelledException", cancelThrown)
+    check(
+        "cancellation stops before the next sheet",
+        cancelPrinter.totalPrintDataBytes() == bands.sumOf { it.size },
+        "sent ${cancelPrinter.totalPrintDataBytes()}, expected ${bands.sumOf { it.size }}",
+    )
+    check(
+        "cancelled job still closes the CAPT job",
+        cancelCommands.count { it == CaptCommand.JOB_BEGIN } == 1 &&
+            cancelCommands.lastOrNull() == CaptCommand.JOB_END,
+        "JOB_BEGIN=${cancelCommands.count { it == CaptCommand.JOB_BEGIN }}, " +
+            "last=${cancelCommands.lastOrNull()?.let { CaptCommand.name(it) }}",
     )
 
     println()

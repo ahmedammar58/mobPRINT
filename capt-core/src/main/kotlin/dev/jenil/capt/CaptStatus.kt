@@ -18,6 +18,12 @@ class CaptStatus {
     var pageOut = 0; private set
     var pageCompleted = 0; private set
     var pageReceived = 0; private set
+    /**
+     * Free slots in the printer's page buffer, 0..15 (0 = full).
+     * Extended-status payload byte 5. Used by the LBP3010-family streaming
+     * flow: it is the real back-pressure signal; the old BUSY bit is not.
+     */
+    var bufferLevel = 15; private set
 
     fun reset() {
         status.fill(0)
@@ -26,6 +32,7 @@ class CaptStatus {
         pageOut = 0
         pageCompleted = 0
         pageReceived = 0
+        bufferLevel = 15
     }
 
     /**
@@ -50,6 +57,7 @@ class CaptStatus {
 
         if (s.size < 2) return
         status[0] = w(0)
+        if (s.size >= 6) bufferLevel = s[4].toInt() and 0x0F
         if (s.size < 10) return
 
         status[1] = w(8)

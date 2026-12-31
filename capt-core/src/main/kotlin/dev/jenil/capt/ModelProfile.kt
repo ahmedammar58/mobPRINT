@@ -33,6 +33,12 @@ class ModelProfile(
     /** Ink density used when PageOptions.density is below zero. */
     val defaultDensity: Int,
     /**
+     * Use the printer's BufLevel (extended-status byte 5) for page-data
+     * back-pressure and fire StartPrint early when a page is larger than the
+     * printer buffer (streaming mode).
+     */
+    val bufferLevelFlowControl: Boolean,
+    /**
      * End the CAPT job and start a new one for every page.
      *
      * Upstream captdriver's LBP3010-family users reported that keeping
@@ -91,6 +97,7 @@ class ModelProfile(
             waitUserUsesNError = false,
             geometryFamily = GeometryFamily.LBP2900,
             defaultDensity = 0,
+            bufferLevelFlowControl = false,
         )
 
         /**
@@ -115,6 +122,7 @@ class ModelProfile(
             waitUserUsesNError = true,
             geometryFamily = GeometryFamily.LBP3010,
             defaultDensity = 7,
+            bufferLevelFlowControl = true,
             singlePageJobs = true,
         )
     }

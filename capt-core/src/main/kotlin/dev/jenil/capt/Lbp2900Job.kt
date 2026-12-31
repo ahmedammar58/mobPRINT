@@ -31,6 +31,8 @@ class Lbp2900Job(
     private val clock: () -> Calendar = { Calendar.getInstance() },
     /** Engine behaviour; defaults to the original, hardware-verified LBP2900. */
     private val profile: ModelProfile = ModelProfile.LBP2900,
+    /** Receives page-level progress while a job is running. */
+    private val listener: Listener = Listener.NONE,
 ) {
     /** Supplies already-compressed bands, one page at a time. */
     interface PageSource {
@@ -44,10 +46,26 @@ class Lbp2900Job(
         fun bandsForPage(index: Int): List<ByteArray>
     }
 
+    /** Page-level progress hooks, called from the thread running [print]. */
+    interface Listener {
+        /** [pageIndex] is 0-based; called again if a page has to be retried. */
+        fun onPageStarted(pageIndex: Int, pageCount: Int) {}
+
+        /** Called once a sheet has actually reached the output path. */
+        fun onPageFinished(pageIndex: Int, pageCount: Int) {}
+
+        companion object {
+            val NONE: Listener = object : Listener {}
+        }
+    }
+
     private val status = CaptStatus()
     private var jobId = 0
     private var sendCounter = 0
     private var lastStatusLine: String? = null
+    private var startPrintSent = false
+    private var pageDecodingBeforeParams = 0
+    private var cancelCheck: () -> Boolean = { false }
 
     /** Raised when the printer runs out of paper mid-page. */
     class OutOfPaper : Exception("printer is out of paper")
@@ -69,13 +87,20 @@ class Lbp2900Job(
     /**
      * Runs a complete job. Returns normally once the last sheet has landed
      * in the output tray.
+     *
+     * [isCancelled] is polled between pages, bands and bulk transfers. When
+     * it becomes true the current job is aborted with [PrintCancelledException]
+     * after a best-effort CAPT cancel sequence.
      */
-    fun print(source: PageSource) {
+    fun print(source: PageSource, isCancelled: () -> Boolean = { false }) {
         require(source.pageCount > 0) { "nothing to print" }
+        cancelCheck = isCancelled
         var inJob = false
         try {
+            ensureNotCancelled()
             var page = 0
             while (page < source.pageCount) {
+                ensureNotCancelled()
                 val bands = source.bandsForPage(page)
 
                 if (!inJob) {
@@ -97,6 +122,7 @@ class Lbp2900Job(
                     continue   // same page again
                 }
 
+                listener.onPageStarted(page, source.pageCount)
                 sendBands(bands)
 
                 if (!pageEpilogue()) {
@@ -104,6 +130,7 @@ class Lbp2900Job(
                     waitForUser()
                     continue   // same page again
                 }
+                listener.onPageFinished(page, source.pageCount)
                 page++
                 if (profile.singlePageJobs && page < source.pageCount) {
                     // See ModelProfile.singlePageJobs: close the current CAPT
@@ -113,6 +140,16 @@ class Lbp2900Job(
                     inJob = false
                 }
             }
+        } catch (e: PrintCancelledException) {
+            logger.log("printing stopped by user")
+            if (inJob) {
+                // Best effort: cancel the page/job currently owned by the
+                // printer, then stop without waiting for the normal
+                // epilogue (which would block until the page count matches).
+                cancel()
+                inJob = false
+            }
+            throw e
         } finally {
             if (inJob) {
                 runCatching { jobEpilogue() }
@@ -220,6 +257,7 @@ class Lbp2900Job(
 
     /** @return false if the printer would not accept the page. */
     private fun pagePrologue(): Boolean {
+        startPrintSent = false
         getXStatus()
         if (status.flag(CaptFlag.UNINIT1) || status.flag(CaptFlag.UNINIT2)) {
             logger.log("printer uninitialised; running the warm-up sequence")
@@ -234,9 +272,11 @@ class Lbp2900Job(
         while (true) {
             getXStatus()
             if (!status.flag(CaptFlag.BUFFERFULL)) break
+            ensureNotCancelled()
             logger.log("printer buffer full; waiting")
             sleeper.sleep(1000)
         }
+        pageDecodingBeforeParams = status.pageDecoding
 
         session.sendMulti(CaptCommand.SET_PARMS) {
             add(CaptCommand.SET_PARM_PAGE, pageParams())
@@ -283,12 +323,21 @@ class Lbp2900Job(
      * without that pause it overruns and drops data.
      */
     private fun sendBands(bands: List<ByteArray>) {
+        if (profile.bufferLevelFlowControl) {
+            sendBandsWithBufferControl(bands)
+        } else {
+            sendBandsClassic(bands)
+        }
+    }
+
+    private fun sendBandsClassic(bands: List<ByteArray>) {
         sendCounter = 0
         var total = 0
         for (band in bands) {
             var offset = 0
             var remaining = band.size
             while (remaining > 0) {
+                ensureNotCancelled()
                 val n = if (remaining > 0xFF00) 0xFF00 else remaining
                 sendCounter++
                 if (sendCounter % 16 == 0) waitReady()
@@ -301,12 +350,105 @@ class Lbp2900Job(
         logger.log("sent ${bands.size} bands, $total compressed bytes")
     }
 
+    /**
+     * LBP3010-family data path: poll BufLevel before each chunk instead of
+     * sending blindly and hoping the page fits. A page whose compressed data
+     * is larger than the printer buffer must switch to streaming mode: fire
+     * StartPrint while data is still arriving so the engine consumes the
+     * buffer and makes room. Without this, pages over the buffer limit (for
+     * example a dense scanned page) come out corrupted.
+     */
+    private fun sendBandsWithBufferControl(bands: List<ByteArray>) {
+        val total = bands.sumOf { it.size }
+        var sent = 0
+        var st = getXStatus()
+        var minBufferLevel = st.bufferLevel
+        logger.log("page data: $total bytes, buffer level at start ${st.bufferLevel}")
+
+        for (band in bands) {
+            var offset = 0
+            var remaining = band.size
+            while (remaining > 0) {
+                ensureNotCancelled()
+                val n = if (remaining > 0xFF00) 0xFF00 else remaining
+                st = getXStatus()
+                if (st.bufferLevel < minBufferLevel) minBufferLevel = st.bufferLevel
+
+                if (st.bufferLevel == 0) {
+                    if (!startPrintSent) {
+                        if (sent > 0) {
+                            awaitPageAcceptedForPrint()
+                            val page = status.pageDecoding
+                            logger.log(
+                                "printer buffer full after $sent/$total bytes; " +
+                                    "entering streaming mode for page $page",
+                            )
+                            session.sendRecv(CaptCommand.FIRE, u16(page))
+                            startPrintSent = true
+                        } else {
+                            logger.log("printer buffer full before page data; waiting for space")
+                        }
+                    } else {
+                        logger.log("printer buffer full in streaming mode; waiting")
+                    }
+
+                    while (st.bufferLevel == 0) {
+                        ensureNotCancelled()
+                        sleeper.sleep(100)
+                        st = getXStatus()
+                    }
+                }
+
+                session.send(CaptCommand.PRINT_DATA, band, offset, n)
+                offset += n
+                remaining -= n
+                sent += n
+            }
+        }
+
+        st = getXStatus()
+        if (st.bufferLevel < minBufferLevel) minBufferLevel = st.bufferLevel
+        if (startPrintSent) {
+            // In streaming mode IC_BLACK_END is only accepted once the
+            // printer has drained enough of its buffer to have a free slot.
+            while (st.bufferLevel == 0) {
+                ensureNotCancelled()
+                sleeper.sleep(100)
+                st = getXStatus()
+            }
+        }
+
+        logger.log(
+            "sent ${bands.size} bands, $total compressed bytes" +
+                (if (startPrintSent) " (streaming)" else "") +
+                ", buffer min=$minBufferLevel end=${st.bufferLevel}",
+        )
+    }
+
+    /**
+     * StartPrint(N) is only valid after the printer's "Start" (pageDecoding)
+     * counter has advanced past the value seen before this page's SET_PARMS.
+     */
+    private fun awaitPageAcceptedForPrint() {
+        var tries = 0
+        while (status.pageDecoding <= pageDecodingBeforeParams) {
+            ensureNotCancelled()
+            if (++tries > 100) {
+                throw CaptException("printer did not advance its page counter before the buffer filled")
+            }
+            sleeper.sleep(100)
+            getXStatus()
+        }
+    }
+
     /** @return false if the sheet did not make it out (e.g. no paper). */
     private fun pageEpilogue(): Boolean {
+        ensureNotCancelled()
         session.send(CaptCommand.PRINT_DATA_END)
 
         // Wait for the printer to acknowledge it has the whole page.
         while (true) {
+            ensureNotCancelled()
             sleeper.sleep(1000)
             getXStatus()
             if (status.pageReceived == status.pageDecoding) break
@@ -316,12 +458,17 @@ class Lbp2900Job(
         sendJobStart(2, page)
         waitReady()
 
-        session.sendRecv(CaptCommand.FIRE, u16(page))
-        waitReady()
+        if (!startPrintSent) {
+            session.sendRecv(CaptCommand.FIRE, u16(page))
+            waitReady()
+        } else {
+            logger.log("StartPrint already sent while streaming page $page")
+        }
 
         sendJobStart(6, page)
 
         while (true) {
+            ensureNotCancelled()
             getXStatus()
             // Upstream note: comparing pagePrinting here instead of pageOut
             // produces a vertically shifted print. Do not "simplify" this.
@@ -340,6 +487,7 @@ class Lbp2900Job(
         session.sendRecv(CaptCommand.GPIO, profile.gpioBlink)
         waitReady()
         while (true) {
+            ensureNotCancelled()
             getXStatus()
             val pressed =
                 if (profile.waitUserUsesNError) status.flag(CaptFlag.N_ERROR)
@@ -395,6 +543,10 @@ class Lbp2900Job(
     }
 
     // ---- helpers ----------------------------------------------------------
+
+    private fun ensureNotCancelled() {
+        if (cancelCheck()) throw PrintCancelledException()
+    }
 
     private fun u16(v: Int) = byteArrayOf((v and 0xFF).toByte(), ((v shr 8) and 0xFF).toByte())
 
